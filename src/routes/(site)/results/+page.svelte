@@ -496,6 +496,9 @@
 						What a process holds once a library has loaded one language and highlighted a small
 						snippet once, over a bare process: a smaller figure is less memory for the same
 						highlight.
+						{#if results.meta.heap_node}
+							Read on Node {results.meta.heap_node.version} on {results.meta.heap_node.arch}.
+						{/if}
 						{#snippet more()}
 							<p>
 								A Node process imports the library's bundle of that language alone, the one whose
@@ -505,20 +508,21 @@
 							</p>
 							<p>
 								Machine code holds the regular expressions the engine compiled as well as optimized
-								functions, and is the processor's: these figures are x64's. External memory is where
-								a WebAssembly engine keeps its linear memory, counted at the size it has grown to,
-								which it never gives back; the OS backs only the pages it has touched, so resident
-								memory can be lower. The sum of the three is shown first and ranked, so neither a
-								regexp engine nor a wasm engine is compared without what it holds; the Parts filter
-								shows each on its own. A ratio within the heap check's tolerance is marked
-								<code>≈</code>.
+								functions, and is the processor's: these figures are
+								{results.meta.heap_node?.arch ?? 'x64'}'s. External memory is where a WebAssembly
+								engine keeps its linear memory, counted at the size it has grown to, which it never
+								gives back; the OS backs only the pages it has touched, so resident memory can be
+								lower. The sum of the three is shown first and ranked, so neither a regexp engine
+								nor a wasm engine is compared without what it holds; the Parts filter shows each on
+								its own. A ratio within the heap check's tolerance is marked <code>≈</code>.
 							</p>
 							<p>
 								A theme in a stylesheet is held by the page, not the library, so a library that
 								writes its styles inline holds its theme here and one with classes doesn't. The
-								figures are for one Node version;
-								<a href={resolve('/docs/deterministic')}>the deterministic metrics docs</a> say
-								which, and what moves them.
+								figures are for one Node minor version and architecture{#if results.meta.heap_node}
+									, {results.meta.heap_node.version} on {results.meta.heap_node.arch}
+								{/if}; <a href={resolve('/docs/deterministic')}>the deterministic metrics docs</a>
+								say what moves them.
 							</p>
 						{/snippet}
 					</MatrixTable>

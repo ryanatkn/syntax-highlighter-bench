@@ -280,7 +280,8 @@ describe('carry_deterministic', () => {
 		libraries: to_bench_libraries(ADAPTERS),
 		corpus_hash: manifest.corpus_hash,
 		sets: to_bench_sets(),
-		closures: to_install_closures(ADAPTERS)
+		closures: to_install_closures(ADAPTERS),
+		heap_node: results.meta.heap_node!
 	};
 
 	test('a run of this tree takes the bundle sizes and every expected cell number', () => {
@@ -368,6 +369,26 @@ describe('carry_deterministic', () => {
 			reason((c) => ({ ...c, closures: { ...c.closures, shiki_js: '0'.repeat(64) } })),
 			/it measured shiki_js with other versions of its dependencies than this tree installs/
 		);
+		// heaps read on another Node, or on one the file doesn't name
+		assert.match(
+			reason((c) => ({ ...c, heap_node: { version: 'v99.1.0', arch: 'x64' } })),
+			/it read its retained heaps on Node v26\.13\.\d+ on x64, and this run is on Node v99\.1\.0 on x64/
+		);
+		assert.match(
+			reason((c) => ({ ...c, heap_node: { ...c.heap_node, arch: 'arm64' } })),
+			/and this run is on Node v26\.13\.\d+ on arm64/
+		);
+		assert.ok(
+			carry_deterministic(results, {
+				...context,
+				heap_node: { ...context.heap_node, version: 'v26.13.99' }
+			}).ok
+		);
+		const unrecorded = load();
+		delete unrecorded.meta.heap_node;
+		const refused = carry_deterministic(unrecorded, context);
+		assert.ok(!refused.ok);
+		assert.match(refused.reason, /doesn't record the Node its retained heaps were read on/);
 		const without_sizes = load();
 		without_sizes.bundle = {};
 		without_sizes.meta.bundler = null;

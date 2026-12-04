@@ -273,15 +273,20 @@ export interface DeterministicContext {
 	 * by id: the transitive versions, which the libraries' own versions don't show.
 	 */
 	closures: Record<string, string>;
+	/** The Node and architecture the run measures on, which the heaps it carries must have been read on. */
+	heap_node: BenchHeapNode;
 }
 
 /**
  * Takes the bundle sizes and the expected cell numbers from a deterministic
  * results file, if that file describes this run: every library of the run at
  * the same version, with the same extra packages and the same install closure,
- * the same corpus, and the same feature sets. The closure pins the transitive
- * versions, which move a library's HTML and footprint without moving its own
- * version (Shiki renders through a dependency).
+ * the same corpus, and the same feature sets, with its retained heaps read on
+ * the run's Node minor version and architecture (`heap_node_matches`), so a
+ * published run never shows heaps of a Node other than the one it names. The
+ * closure pins the transitive versions, which move a library's HTML and
+ * footprint without moving its own version (Shiki renders through a
+ * dependency).
  *
  * @param deterministic - a parsed deterministic results file
  * @param context - what the run that would carry it measures
@@ -298,6 +303,21 @@ export const carry_deterministic = (
 	}
 	if (JSON.stringify(deterministic.sets) !== JSON.stringify(context.sets)) {
 		return { ok: false, reason: 'it measured other feature sets' };
+	}
+	if (Object.keys(deterministic.heap).length > 0) {
+		const run_node = `Node ${context.heap_node.version} on ${context.heap_node.arch}`;
+		if (meta.heap_node === undefined) {
+			return {
+				ok: false,
+				reason: `it doesn't record the Node its retained heaps were read on, and this run is on ${run_node}`
+			};
+		}
+		if (!heap_node_matches(meta.heap_node, context.heap_node)) {
+			return {
+				ok: false,
+				reason: `it read its retained heaps on Node ${meta.heap_node.version} on ${meta.heap_node.arch}, and this run is on ${run_node}`
+			};
+		}
 	}
 	const moved = find_library_change(meta.libraries, context.libraries);
 	if (moved !== null) return { ok: false, reason: moved };

@@ -608,7 +608,8 @@ describe('a timed run and the deterministic results file', () => {
 			libraries,
 			corpus_hash: manifest.corpus_hash,
 			sets: to_bench_sets(),
-			closures: to_install_closures(ADAPTERS)
+			closures: to_install_closures(ADAPTERS),
+			heap_node: deterministic.meta.heap_node!
 		});
 		assert.ok(carried.ok, carried.ok ? '' : carried.reason);
 		return carried;

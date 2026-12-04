@@ -684,8 +684,10 @@ wasm engines.
   too. No timed number uses a flag.
 - **Determinism**: V8's object layout and machine code, so the figures are
   for one Node minor version and architecture, with pointer compression off
-  (official builds); `meta.heap_node` records it, CI runs it, and a timed run
-  carries it with the heaps. On another (`heap_node_matches`), `--check`
+  (official builds); `meta.heap_node` records it, CI runs it, the results
+  page names it, and a timed run carries the file only on a matching Node
+  (`carry_deterministic`), so a full run on another Node refuses to start
+  until the file is regenerated on its Node. On another (`heap_node_matches`), `--check`
   keeps the committed heaps (`keep_heaps_of_another_node`), prints that it
   skipped them, and checks the rest. Otherwise `--check`
   compares heap fields with `heap_readings_agree` (`HEAP_TOLERANCE_KB` or

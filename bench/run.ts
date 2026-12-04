@@ -123,6 +123,7 @@ import {
 	type Journal,
 	type JournalHeader
 } from './journal.ts';
+import { to_heap_node } from './heap.ts';
 import { LANG_ROSTER } from './langs.ts';
 import { ADAPTERS } from './libraries.ts';
 import {
@@ -1797,7 +1798,9 @@ export const plan_run = (options: RunOptions, bench_options: RunBenchOptions = {
 			corpus_hash: manifest.corpus_hash,
 			sets: to_bench_sets(),
 			// the transitive versions, which the libraries' own don't show: a quick walk of node_modules
-			closures: to_install_closures(adapters)
+			closures: to_install_closures(adapters),
+			// the run's processes are this Node's, as `meta.node` records it
+			heap_node: to_heap_node()
 		});
 		if (carried.ok) deterministic = carried;
 		else {

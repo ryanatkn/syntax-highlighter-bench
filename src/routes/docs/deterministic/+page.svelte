@@ -393,6 +393,10 @@ npm run bench:deterministic -- --check  # regenerate in memory, and fail if the 
 			check says which of these it looks like.
 		</p>
 		<p>
+			A timed run carries the heaps, with the rest of the file, only when they were read on the
+			run's Node minor version and architecture, so the heaps a run shows are of the Node it names.
+		</p>
+		<p>
 			Two heap readings on the same machine agree to well under a kibibyte, but the check allows
 			{format_bytes(HEAP_TOLERANCE_KB * 1024)} or {HEAP_TOLERANCE_RATIO * 100}% of the larger,
 			whichever is larger, and compares every other number exactly. Regenerating keeps a committed
