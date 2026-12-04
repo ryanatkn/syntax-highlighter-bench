@@ -350,7 +350,9 @@ export const carry_deterministic = (
  * the heaps within `heap_readings_agree` and every other number exactly. A heap
  * reading can move by a little from one process to the next. A change smaller
  * than the tolerance isn't recorded until it, with later ones, exceeds it. Heaps
- * read on another Node (`heap_node_matches`) are never kept.
+ * read on another Node (`heap_node_matches`) are never kept; with heaps read on
+ * a matching one, the committed `heap_node` is kept too, so a patch release
+ * changes nothing.
  *
  * @param committed - the file on disk, as JSON, or null
  * @param generated - the results just built
@@ -380,7 +382,9 @@ export const keep_agreeing_heaps = (committed: unknown, generated: BenchResults)
 			};
 		}
 	}
-	return { ...generated, heap };
+	// a Node of the same minor version read them, so the one recorded stands
+	const heap_node = read_heap_node(committed) ?? generated.meta.heap_node;
+	return { ...generated, meta: { ...generated.meta, heap_node }, heap };
 };
 
 const USAGE = [

@@ -198,6 +198,14 @@ describe('the heaps of another Node', () => {
 		assert.notDeepEqual(diff_json(committed, checked), []);
 	});
 
+	test('heaps read on another patch release keep the committed Node', () => {
+		const generated = load();
+		generated.meta.heap_node = { ...generated.meta.heap_node!, version: 'v26.13.99' };
+		const kept = keep_agreeing_heaps(load(), generated);
+		assert.deepStrictEqual(kept.meta.heap_node, results.meta.heap_node);
+		assert.deepStrictEqual(diff_json(load(), kept), []);
+	});
+
 	test('a check on the same Node keeps nothing', () => {
 		const generated = load();
 		const { results: checked, kept } = keep_heaps_of_another_node(load(), generated);
