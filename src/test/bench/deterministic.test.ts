@@ -14,6 +14,7 @@ import {
 	carry_deterministic,
 	diff_json,
 	keep_agreeing_heaps,
+	keep_heaps_of_another_node,
 	serialize_results,
 	to_deterministic_path,
 	to_expected_key
@@ -165,6 +166,43 @@ describe('the committed deterministic file', () => {
 			const claimed = TIMED_LANGS.filter((lang) => Object.hasOwn(adapter.langs, lang));
 			assert.deepStrictEqual(Object.keys(results.heap[adapter.id]!), claimed, adapter.id);
 		}
+	});
+});
+
+describe('the heaps of another Node', () => {
+	const other = { version: 'v99.1.0', arch: 'x64' };
+
+	test('the committed file records where its heaps were read', () => {
+		assert.ok(results.meta.heap_node);
+	});
+
+	test('a write never keeps a reading from another Node', () => {
+		const generated = load();
+		const committed = load();
+		committed.meta.heap_node = other;
+		const ts = generated.heap.prism!.ts!;
+		committed.heap.prism!.ts = { ...ts, retained_kb: ts.retained_kb + 1 };
+		assert.deepStrictEqual(keep_agreeing_heaps(committed, generated), generated);
+	});
+
+	test('a check on another Node keeps the committed heaps and checks the rest', () => {
+		const generated = load();
+		const committed = load();
+		committed.meta.heap_node = other;
+		const ts = generated.heap.prism!.ts!;
+		committed.heap.prism!.ts = { ...ts, retained_kb: ts.retained_kb * 2 };
+		const { results: checked, kept } = keep_heaps_of_another_node(committed, generated);
+		assert.deepStrictEqual(kept, other);
+		assert.deepStrictEqual(diff_json(committed, checked), []);
+		committed.install = {};
+		assert.notDeepEqual(diff_json(committed, checked), []);
+	});
+
+	test('a check on the same Node keeps nothing', () => {
+		const generated = load();
+		const { results: checked, kept } = keep_heaps_of_another_node(load(), generated);
+		assert.strictEqual(kept, null);
+		assert.strictEqual(checked, generated);
 	});
 });
 

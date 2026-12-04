@@ -1191,6 +1191,7 @@ export const assemble_results = (
 			machine: record.machine,
 			node: record.node,
 			commit: record.commit,
+			...(record.deterministic?.heap_node && { heap_node: record.deterministic.heap_node }),
 			corpus_hash: record.corpus_hash,
 			run: {
 				kind: options.kind,

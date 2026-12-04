@@ -171,6 +171,7 @@ export const find_compare_changes = (
 			);
 		}
 	}
+	field('heap Node', before.meta.heap_node, after.meta.heap_node);
 	const set_ids = (results: BenchResults): string =>
 		results.sets.map((set) => `${set.id}=${set.langs.join('+')}`).join(' ');
 	if (set_ids(before) !== set_ids(after)) changes.push('the feature sets differ');

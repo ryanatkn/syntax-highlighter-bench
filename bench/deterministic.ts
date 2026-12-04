@@ -15,12 +15,15 @@
  * nothing: it goes through `BenchResults` like any results file, with no timed
  * value in it and so no machine, time, Node version, or commit. What its numbers
  * depend on is in it instead: each library's version, the corpus hash, and what
- * the bundles were built with. Two inputs aren't recorded: the compressed sizes
- * depend on the zlib and brotli inside Node, the install footprints on the
- * transitive versions the lockfile installs, and the retained heaps on the Node
- * version and the platform (`bench/heap.ts`). The heaps can also differ by a few
- * kibibytes between two readings, so `--check` compares them within a tolerance
- * (`heap_readings_agree`) and every other number exactly.
+ * the bundles were built with, and the Node and architecture the retained heaps
+ * were read on (`heap_node`), which V8's layout and machine code depend on
+ * (`bench/heap.ts`). Two inputs aren't recorded: the compressed sizes depend on
+ * the zlib and brotli inside Node, and the install footprints on the transitive
+ * versions the lockfile installs. The heaps can also differ by a few kibibytes
+ * between two readings, so `--check` compares them within a tolerance
+ * (`heap_readings_agree`) and every other number exactly, and on a Node of
+ * another minor version or architecture it keeps the committed heaps, saying so,
+ * and checks the rest: the check workflow runs the Node they were read on.
  *
  * A timed run relates to it in two ways (`carry_deterministic`). The run's
  * cells get their token counts and HTML sizes from their own processes, by the
@@ -42,6 +45,7 @@ import * as s from '@fuzdev/fuz_schema/schema.ts';
 import { HEAP_TOLERANCE_KB, HEAP_TOLERANCE_RATIO } from '../src/lib/bench_constants.ts';
 import {
 	BenchHeap,
+	BenchHeapNode,
 	BenchResults,
 	heap_readings_agree,
 	order_keys_by_schema,
@@ -53,7 +57,7 @@ import {
 } from '../src/lib/results_schema.ts';
 import type { HighlighterAdapter } from './adapter.ts';
 import { load_corpus_manifest } from './corpus.ts';
-import { measure_heaps } from './heap.ts';
+import { heap_node_matches, measure_heaps, to_heap_node } from './heap.ts';
 import { LANG_ROSTER } from './langs.ts';
 import { ADAPTERS } from './libraries.ts';
 import { measure_installs } from './install.ts';
@@ -113,6 +117,7 @@ export const build_deterministic_results = async (
 			machine: null,
 			node: null,
 			commit: null,
+			...(Object.keys(heap).length > 0 && { heap_node: to_heap_node() }),
 			corpus_hash: manifest.corpus_hash,
 			run: null,
 			anchor: null,
@@ -137,6 +142,55 @@ export const build_deterministic_results = async (
 
 const is_record = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The `heap_node` a results file on disk records, if it records a valid one. */
+const read_heap_node = (results: unknown): BenchHeapNode | null => {
+	if (!is_record(results) || !is_record(results.meta)) return null;
+	const parsed = s.parse(BenchHeapNode, results.meta.heap_node);
+	return parsed.ok ? parsed.value : null;
+};
+
+/** Whether the file on disk read its heaps on a Node that compares with `generated`'s. */
+const heap_nodes_match = (committed: unknown, generated: BenchResults): boolean => {
+	const recorded = read_heap_node(committed);
+	const current = generated.meta.heap_node;
+	return recorded !== null && current !== undefined && heap_node_matches(recorded, current);
+};
+
+/**
+ * For a check on a Node the committed heaps don't compare with: the generated
+ * results with the committed heaps and their `heap_node` in place of its own, so
+ * the check compares everything else.
+ *
+ * @param committed - the file on disk, as JSON, or null
+ * @param generated - the results just built
+ * @returns the results to check, and the Node the committed heaps were read on
+ * when they were put in place, else null
+ */
+export const keep_heaps_of_another_node = (
+	committed: unknown,
+	generated: BenchResults
+): { results: BenchResults; kept: BenchHeapNode | null } => {
+	const recorded = read_heap_node(committed);
+	const current = generated.meta.heap_node;
+	if (
+		recorded === null ||
+		current === undefined ||
+		heap_node_matches(recorded, current) ||
+		!is_record(committed) ||
+		!is_record(committed.heap)
+	) {
+		return { results: generated, kept: null };
+	}
+	return {
+		results: {
+			...generated,
+			meta: { ...generated.meta, heap_node: recorded },
+			heap: committed.heap as BenchResults['heap']
+		},
+		kept: recorded
+	};
+};
 
 /** The key a list's entries are told apart by, when they all have one. */
 const to_entry_key = (list: ReadonlyArray<unknown>): 'id' | 'file' | null =>
@@ -191,6 +245,8 @@ export interface CarriedDeterministic {
 	install: BenchResults['install'];
 	/** The retained heaps of the run's libraries. */
 	heap: BenchResults['heap'];
+	/** Where the heaps were read, when the file records it. */
+	heap_node?: BenchHeapNode;
 	bundler: BenchBundler;
 	/**
 	 * What each library came to on each input, by `to_expected_key`: its numbers,
@@ -282,6 +338,7 @@ export const carry_deterministic = (
 		heap: Object.fromEntries(
 			context.libraries.map((library) => [library.id, deterministic.heap[library.id] ?? {}])
 		),
+		...(meta.heap_node && { heap_node: meta.heap_node }),
 		bundler: meta.bundler,
 		expected
 	};
@@ -292,7 +349,8 @@ export const carry_deterministic = (
  * that regenerating on an unchanged tree changes nothing and a check compares
  * the heaps within `heap_readings_agree` and every other number exactly. A heap
  * reading can move by a little from one process to the next. A change smaller
- * than the tolerance isn't recorded until it, with later ones, exceeds it.
+ * than the tolerance isn't recorded until it, with later ones, exceeds it. Heaps
+ * read on another Node (`heap_node_matches`) are never kept.
  *
  * @param committed - the file on disk, as JSON, or null
  * @param generated - the results just built
@@ -300,6 +358,7 @@ export const carry_deterministic = (
  */
 export const keep_agreeing_heaps = (committed: unknown, generated: BenchResults): BenchResults => {
 	if (!is_record(committed) || !is_record(committed.heap)) return generated;
+	if (!heap_nodes_match(committed, generated)) return generated;
 	const heap: BenchResults['heap'] = {};
 	for (const [library, by_lang] of Object.entries(generated.heap)) {
 		const own = committed.heap[library];
@@ -329,7 +388,8 @@ const USAGE = [
 	'',
 	'Regenerates the deterministic results: bundle sizes, install footprints,',
 	'retained heaps, token counts, HTML sizes raw and compressed, and coverage.',
-	'Nothing is timed. The check compares retained heaps within a tolerance.',
+	'Nothing is timed. The check compares retained heaps within a tolerance, and',
+	'only on the Node minor version and architecture they were read on.',
 	'',
 	'  --check        regenerate in memory, and fail if the committed file differs',
 	'  --out <path>   read and write this file instead of results/deterministic.json',
@@ -383,7 +443,15 @@ const main = async (args: ReadonlyArray<string>): Promise<number> => {
 	} catch {
 		// not JSON: written over, or reported by the check
 	}
-	const results = keep_agreeing_heaps(previous, built);
+	const agreeing = keep_agreeing_heaps(previous, built);
+	const { results, kept } = check
+		? keep_heaps_of_another_node(previous, agreeing)
+		: { results: agreeing, kept: null };
+	if (kept !== null) {
+		console.log(
+			`skipped the retained heaps: they were read on Node ${kept.version} on ${kept.arch}, and this is ${process.version} on ${process.arch}; the check workflow runs their Node`
+		);
+	}
 	const serialized = serialize_results(results);
 	const seconds = ((performance.now() - started) / 1000).toFixed(1);
 
@@ -424,7 +492,7 @@ const main = async (args: ReadonlyArray<string>): Promise<number> => {
 	}
 	if (differences.some((line) => line.startsWith('heap.'))) {
 		console.error(
-			`a retained heap differs by more than a heap reading's own jitter (${HEAP_TOLERANCE_KB} KiB or ${HEAP_TOLERANCE_RATIO * 100}%, whichever is larger): a library, its bundle, or the Node version has moved (this one is ${process.version} on ${process.arch})`
+			`a retained heap differs by more than a heap reading's own jitter (${HEAP_TOLERANCE_KB} KiB or ${HEAP_TOLERANCE_RATIO * 100}%, whichever is larger) on the same Node minor version: a library or its bundle has moved (this one is ${process.version} on ${process.arch})`
 		);
 	}
 	if (differences.some((line) => line.startsWith('install.'))) {

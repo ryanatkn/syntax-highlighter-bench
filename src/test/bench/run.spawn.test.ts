@@ -417,6 +417,40 @@ describe('heap', () => {
 			);
 		}
 	);
+
+	test(
+		'counts the WebAssembly memories a library keeps, on any Node, and not one it lets go',
+		{ timeout: 60_000 },
+		async () => {
+			const heap_dir = join(dir, 'heap_wasm');
+			mkdirSync(heap_dir, { recursive: true });
+			// a module that defines and exports a memory of two pages
+			const wasm = [
+				0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x05, 0x03, 0x01, 0x00, 0x02, 0x07, 0x07,
+				0x01, 0x03, 0x6d, 0x65, 0x6d, 0x02, 0x00
+			];
+			writeFileSync(
+				join(heap_dir, 'bundle.mjs'),
+				[
+					'const kept = new WebAssembly.Memory({ initial: 4 });',
+					'new WebAssembly.Memory({ initial: 8 });',
+					`const { instance } = await WebAssembly.instantiate(new Uint8Array(${JSON.stringify(wasm)}));`,
+					'export const h = (src) => `<pre>${src}</pre>`;',
+					'export const memories = [kept, instance.exports.mem];',
+					''
+				].join('\n')
+			);
+			const highlight = { src: 'x', expression: 'exports.h(src)' };
+			writeFileSync(join(heap_dir, 'bare.mjs'), to_heap_child_source(null, highlight));
+			writeFileSync(join(heap_dir, 'own.mjs'), to_heap_child_source('./bundle.mjs', highlight));
+			const bare = await run_heap_child(join(heap_dir, 'bare.mjs'), 'bare');
+			const reading = await run_heap_child(join(heap_dir, 'own.mjs'), 'own');
+			assert.strictEqual(bare.wasm_bytes, 0);
+			// four pages constructed and two exported, at 64 KiB a page
+			assert.strictEqual(reading.wasm_bytes, 6 * 65_536);
+			assert.strictEqual(to_bench_heap(reading, bare).external_kb, 6 * 64);
+		}
+	);
 });
 
 const run_node = (

@@ -325,9 +325,11 @@ npm run bench:deterministic -- --check  # regenerate in memory, and fail if the 
 			</li>
 			<li>
 				<code>external_kb</code> — <code>process.memoryUsage().external</code>: memory outside the
-				V8 heap that V8 is told about, like array buffers, and a WebAssembly engine's linear memory,
-				counted at the size it has grown to, which it never gives back. The OS backs only the pages
-				it has touched, so resident memory can be lower.
+				V8 heap that V8 is told about, like array buffers, plus a WebAssembly engine's linear
+				memory, counted at the size it has grown to, which it never gives back. The OS backs only
+				the pages it has touched, so resident memory can be lower. Node 24 counts linear memory in
+				<code>external</code> and Node 26 doesn't, so the process keeps track of the memories the
+				library makes and adds them itself where Node leaves them out.
 			</li>
 		</ul>
 		<p>
@@ -363,28 +365,32 @@ npm run bench:deterministic -- --check  # regenerate in memory, and fail if the 
 	<TomeSection>
 		<TomeSectionHeader text="What the file records" />
 		<p>
-			A deterministic file holds no timed value, so it records no machine, no time, no Node version,
-			and no commit. The Node version does shape the compressed sizes and the heaps (below), but a
-			file naming it would differ between machines that agree, and a commit can't name the tree it
-			is itself committed in. What the numbers do depend on is in the file:
+			A deterministic file holds no timed value, so it records no machine, no time, and no commit,
+			and a commit can't name the tree it is itself committed in. What the numbers do depend on is
+			in the file:
 		</p>
 		<ul>
 			<li>each library's version, and the versions of its separately versioned packages</li>
 			<li>each library's install closure, as a hash</li>
 			<li>the corpus hash</li>
 			<li>
+				the Node version and architecture the retained heaps were read on, as <code>heap_node</code>
+			</li>
+			<li>
 				the versions of Vite, of the Rolldown inside it, and of esbuild, and the compression levels,
 				in <DeclarationLink name="BenchBundler" />
 			</li>
 		</ul>
 		<p>
-			Node itself is not recorded, and two of its parts shape the numbers. The gzip and brotli
-			sizes, of bundles and of HTML alike, come from the zlib and brotli inside Node, and another
-			version of either can compress to a few bytes more or less. The retained heaps follow V8's
-			object layout: they are for x64 without pointer compression, as official Node builds are. So
-			the file is generated on the Node version the checks run on. The install footprints follow the
-			versions the lockfile installs, which a dependency update moves without moving a library's own
-			version; the closure hash records them. A failed check says which of these it looks like.
+			The gzip and brotli sizes, of bundles and of HTML alike, come from the zlib and brotli inside
+			Node, and another version of either can compress to a few bytes more or less; that isn't
+			recorded, since machines that compress alike would differ. The retained heaps follow V8's
+			object layout and machine code: they are for one Node minor version and architecture, without
+			pointer compression, as official Node builds are. A check on another Node keeps the committed
+			heaps, says it skipped them, and checks the rest; the checks run on the Node the heaps were
+			read on. The install footprints follow the versions the lockfile installs, which a dependency
+			update moves without moving a library's own version; the closure hash records them. A failed
+			check says which of these it looks like.
 		</p>
 		<p>
 			Two heap readings on the same machine agree to well under a kibibyte, but the check allows

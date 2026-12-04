@@ -5,6 +5,8 @@ import { heap_readings_agree } from '#lib/results_schema.ts';
 import {
 	HEAP_CODE_SPACES,
 	HEAP_NODE_FLAGS,
+	WASM_MEMORY_TRACKING,
+	heap_node_matches,
 	to_bench_heap,
 	to_heap_child_source
 } from '../../../bench/heap.ts';
@@ -50,13 +52,14 @@ describe('to_heap_child_source', () => {
 	test('the bare module is the same, without the import and the call', () => {
 		const bare = to_heap_child_source(null, highlight);
 		const own = to_heap_child_source('./single_json.mjs', highlight);
-		assert.notInclude(bare, 'import');
+		assert.notInclude(bare, 'import(');
 		assert.notInclude(bare, 'exports.h');
-		assert.include(own, 'import * as exports from "./single_json.mjs";');
+		assert.include(own, 'const exports = await import("./single_json.mjs");');
 		assert.include(own, 'let html = exports.h(src);');
-		// both hold the snippet, so its text cancels out
+		// both hold the snippet and the wrapping, so they cancel out
 		for (const source of [bare, own]) {
 			assert.include(source, `const src = ${JSON.stringify(highlight.src)};`);
+			assert.include(source, WASM_MEMORY_TRACKING.join('\n'));
 		}
 	});
 
@@ -68,9 +71,11 @@ describe('to_heap_child_source', () => {
 		assert.include(own, 'process.memoryUsage().external');
 	});
 
-	test('nothing of the harness is imported', () => {
+	test('nothing of the harness is imported, and the bundle only after the wrapping', () => {
 		const own = to_heap_child_source('./x.mjs', highlight);
-		assert.deepStrictEqual(own.match(/^import .*$/gm), ['import * as exports from "./x.mjs";']);
+		assert.deepStrictEqual(own.match(/^import .*$/gm), null);
+		assert.deepStrictEqual(own.match(/import\(.*\)/g), ['import("./x.mjs")']);
+		assert.ok(own.indexOf('WebAssembly.instantiate =') < own.indexOf('import("./x.mjs")'));
 	});
 });
 
@@ -78,4 +83,19 @@ test('the flags expose collection and pin the young generation', () => {
 	assert.include(HEAP_NODE_FLAGS, '--expose-gc');
 	assert.ok(HEAP_NODE_FLAGS.some((flag) => flag.startsWith('--max-semi-space-size=')));
 	assert.include(HEAP_NODE_FLAGS, '--single-threaded');
+});
+
+describe('heap_node_matches', () => {
+	const node = { version: 'v26.13.0', arch: 'x64' };
+
+	test('the same minor version and architecture match, whatever the patch', () => {
+		assert.ok(heap_node_matches(node, node));
+		assert.ok(heap_node_matches(node, { version: 'v26.13.4', arch: 'x64' }));
+	});
+
+	test('another minor or major version, or architecture, does not', () => {
+		assert.ok(!heap_node_matches(node, { version: 'v26.14.0', arch: 'x64' }));
+		assert.ok(!heap_node_matches(node, { version: 'v24.13.0', arch: 'x64' }));
+		assert.ok(!heap_node_matches(node, { version: 'v26.13.0', arch: 'arm64' }));
+	});
 });

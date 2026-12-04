@@ -659,9 +659,13 @@ bytes back and forth forever). It then sums `v8.getHeapSpaceStatistics()` less
 separately sums those two spaces as `code_kb` (they hold irregexp's native
 code as well as optimized functions, so a regexp engine's memory is largely
 there: leaving them out would favor it; machine code is the architecture's,
-x64 recorded), and reads `process.memoryUsage().external` (a wasm engine's
-linear memory, at the size it has grown to and never gives back; the OS backs
-only touched pages, so RSS can be lower). `to_bench_heap` subtracts a bare
+x64 recorded), and reads `process.memoryUsage().external` plus a wasm
+engine's linear memory, at the size it has grown to and never gives back (the
+OS backs only touched pages, so RSS can be lower). Node 24 counts linear
+memory in `external` and Node 26 nowhere, so the module wraps the
+`WebAssembly` constructors and `instantiate` before a dynamic import of the
+bundle (`WASM_MEMORY_TRACKING`), holds each memory by `WeakRef`, and adds the
+live ones when a one-page probe shows `external` leaves them out. `to_bench_heap` subtracts a bare
 module of the same language (same snippet literal, no import, no call) and
 rounds each to KiB, clamped at zero. All three are after one highlight of the
 small harness snippet; larger inputs leave more, most of all for regexp and
@@ -678,11 +682,16 @@ wasm engines.
   landing before or after the reading moved Shiki by kilobytes between
   processes. With the three, readings repeat to under a kibibyte, under load
   too. No timed number uses a flag.
-- **Determinism**: V8's object layout, so the figures are for the Node version
-  CI pins on x64 with pointer compression off (official builds). `--check`
+- **Determinism**: V8's object layout and machine code, so the figures are
+  for one Node minor version and architecture, with pointer compression off
+  (official builds); `meta.heap_node` records it, CI runs it, and a timed run
+  carries it with the heaps. On another (`heap_node_matches`), `--check`
+  keeps the committed heaps (`keep_heaps_of_another_node`), prints that it
+  skipped them, and checks the rest. Otherwise `--check`
   compares heap fields with `heap_readings_agree` (`HEAP_TOLERANCE_KB` or
   `HEAP_TOLERANCE_RATIO` of the larger, in `bench_constants.ts`) and the rest
-  exactly; `keep_agreeing_heaps` keeps a committed reading that agrees, both on
+  exactly; `keep_agreeing_heaps` keeps a committed reading that agrees, read on
+  a matching Node, both on
   `--check` and on a write, number by number, so an unchanged tree regenerates
   an unchanged file; a change smaller than the tolerance isn't recorded until
   it, with later ones, exceeds it.
@@ -738,7 +747,8 @@ reading (Prism on JSON, against the committed figure), and that test,
 `src/test/bench/sizes.test.ts`, and the `prepare_startup` tests in
 `src/test/bench/coldstart.test.ts` hold the only tests that run a real build.
 
-**CI** (`.github/workflows/check.yml`): one job on the pinned Node version runs
+**CI** (`.github/workflows/check.yml`): one job on the pinned Node version (the
+one `results/deterministic.json` read its heaps on) runs
 `gro check`, `npm run bench:deterministic -- --check`, and `npm run
 bench:smoke`, in that order so the smoke run's cold start finds the bundles
 built. Nothing after `npm ci` needs the network or a checkout of the corpus

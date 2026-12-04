@@ -653,6 +653,19 @@ export const to_bench_startup_key = (entry: BenchStartupKey): string =>
 	JSON.stringify([entry.scenario, entry.library, entry.lang, entry.set, entry.bundled]);
 
 /**
+ * The Node and architecture a results file's retained heaps were read on. V8's
+ * object layout and machine code differ by Node version and architecture, so a
+ * heap compares only with one read on the same minor version and architecture.
+ */
+export const BenchHeapNode = s.object({
+	version: meta(NonEmptyString, {
+		description: 'The Node version, as `process.version` prints it.'
+	}),
+	arch: meta(NonEmptyString, { description: 'The architecture, as `process.arch` names it.' })
+});
+export type BenchHeapNode = s.Infer<typeof BenchHeapNode>;
+
+/**
  * Where, when, and from what a run was produced. `generated_at`, `machine`,
  * `node`, and `commit` say where timed numbers came from, and are null only in
  * a file that has none: its numbers are the same on any machine, at any time,
@@ -671,6 +684,10 @@ export const BenchMeta = s.object({
 	commit: meta(s.nullable(s.pipe(s.string, s.regex(/^[0-9a-f]{40}(-dirty)?$/))), {
 		description:
 			'The harness commit that ran, with `-dirty` appended when the working tree had changes it does not record. Null only when nothing was timed.'
+	}),
+	heap_node: meta(s.optional(BenchHeapNode), {
+		description:
+			'Where the retained heaps were read, which a timed run carries from the deterministic file with them. Absent when `heap` is empty, and in files from before it was recorded.'
 	}),
 	corpus_hash: meta(Sha256, {
 		description: 'A hash over the corpus manifest. Runs with different hashes are not comparable.'

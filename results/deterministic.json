@@ -4,6 +4,10 @@
 		"machine": null,
 		"node": null,
 		"commit": null,
+		"heap_node": {
+			"version": "v26.13.0",
+			"arch": "x64"
+		},
 		"corpus_hash": "e649d70d435efac06e26c753d9424bbf30122fcae8e8037396b3cc340ea1c101",
 		"run": null,
 		"anchor": null,
@@ -12688,237 +12692,237 @@
 	"heap": {
 		"twinkleplop": {
 			"ts": {
-				"retained_kb": 1900,
+				"retained_kb": 1899,
 				"code_kb": 279,
 				"external_kb": 541
 			},
 			"js": {
-				"retained_kb": 1422,
-				"code_kb": 224,
+				"retained_kb": 1420,
+				"code_kb": 236,
 				"external_kb": 400
 			},
 			"css": {
-				"retained_kb": 577,
-				"code_kb": 102,
+				"retained_kb": 576,
+				"code_kb": 107,
 				"external_kb": 130
 			},
 			"html": {
-				"retained_kb": 1394,
+				"retained_kb": 1393,
 				"code_kb": 217,
-				"external_kb": 360
+				"external_kb": 373
 			},
 			"json": {
-				"retained_kb": 427,
-				"code_kb": 104,
+				"retained_kb": 426,
+				"code_kb": 112,
 				"external_kb": 64
 			},
 			"svelte": {
-				"retained_kb": 1515,
-				"code_kb": 235,
+				"retained_kb": 1513,
+				"code_kb": 250,
 				"external_kb": 475
 			},
 			"md": {
 				"retained_kb": 591,
-				"code_kb": 101,
+				"code_kb": 106,
 				"external_kb": 101
 			},
 			"bash": {
-				"retained_kb": 897,
-				"code_kb": 127,
+				"retained_kb": 895,
+				"code_kb": 133,
 				"external_kb": 169
 			},
 			"rust": {
-				"retained_kb": 694,
+				"retained_kb": 693,
 				"code_kb": 145,
 				"external_kb": 127
 			}
 		},
 		"prism": {
 			"ts": {
-				"retained_kb": 135,
-				"code_kb": 206,
+				"retained_kb": 139,
+				"code_kb": 196,
 				"external_kb": 0
 			},
 			"js": {
-				"retained_kb": 112,
-				"code_kb": 213,
+				"retained_kb": 117,
+				"code_kb": 204,
 				"external_kb": 0
 			},
 			"css": {
-				"retained_kb": 76,
-				"code_kb": 43,
+				"retained_kb": 79,
+				"code_kb": 45,
 				"external_kb": 0
 			},
 			"html": {
-				"retained_kb": 189,
-				"code_kb": 257,
+				"retained_kb": 193,
+				"code_kb": 243,
 				"external_kb": 0
 			},
 			"json": {
-				"retained_kb": 63,
-				"code_kb": 35,
+				"retained_kb": 67,
+				"code_kb": 37,
 				"external_kb": 0
 			},
 			"svelte": {
-				"retained_kb": 207,
-				"code_kb": 261,
+				"retained_kb": 212,
+				"code_kb": 246,
 				"external_kb": 0
 			},
 			"md": {
-				"retained_kb": 186,
-				"code_kb": 155,
+				"retained_kb": 190,
+				"code_kb": 146,
 				"external_kb": 0
 			},
 			"bash": {
-				"retained_kb": 109,
+				"retained_kb": 113,
 				"code_kb": 582,
 				"external_kb": 0
 			},
 			"rust": {
-				"retained_kb": 84,
-				"code_kb": 104,
+				"retained_kb": 87,
+				"code_kb": 97,
 				"external_kb": 0
 			}
 		},
 		"shiki_js": {
 			"ts": {
-				"retained_kb": 3623,
+				"retained_kb": 3638,
 				"code_kb": 3018,
 				"external_kb": 0
 			},
 			"js": {
-				"retained_kb": 3123,
+				"retained_kb": 3116,
 				"code_kb": 2288,
 				"external_kb": 0
 			},
 			"css": {
-				"retained_kb": 2021,
+				"retained_kb": 2020,
 				"code_kb": 945,
 				"external_kb": 0
 			},
 			"html": {
-				"retained_kb": 4686,
+				"retained_kb": 4691,
 				"code_kb": 2368,
 				"external_kb": 0
 			},
 			"json": {
-				"retained_kb": 1359,
-				"code_kb": 292,
+				"retained_kb": 1358,
+				"code_kb": 284,
 				"external_kb": 0
 			},
 			"svelte": {
-				"retained_kb": 6333,
-				"code_kb": 3098,
+				"retained_kb": 6342,
+				"code_kb": 3099,
 				"external_kb": 0
 			},
 			"md": {
-				"retained_kb": 2541,
+				"retained_kb": 2540,
 				"code_kb": 767,
 				"external_kb": 0
 			},
 			"bash": {
 				"retained_kb": 1966,
-				"code_kb": 618,
+				"code_kb": 619,
 				"external_kb": 0
 			},
 			"rust": {
-				"retained_kb": 1614,
+				"retained_kb": 1622,
 				"code_kb": 477,
 				"external_kb": 0
 			}
 		},
 		"shiki_wasm": {
 			"ts": {
-				"retained_kb": 3401,
+				"retained_kb": 3414,
 				"code_kb": 267,
-				"external_kb": 456
+				"external_kb": 41416
 			},
 			"js": {
-				"retained_kb": 3394,
+				"retained_kb": 3408,
 				"code_kb": 273,
-				"external_kb": 456
+				"external_kb": 28872
 			},
 			"css": {
-				"retained_kb": 2675,
+				"retained_kb": 2684,
 				"code_kb": 244,
-				"external_kb": 456
+				"external_kb": 20168
 			},
 			"html": {
-				"retained_kb": 4840,
+				"retained_kb": 4845,
 				"code_kb": 284,
-				"external_kb": 456
+				"external_kb": 20168
 			},
 			"json": {
-				"retained_kb": 2276,
+				"retained_kb": 2288,
 				"code_kb": 229,
-				"external_kb": 456
+				"external_kb": 16840
 			},
 			"svelte": {
-				"retained_kb": 5694,
+				"retained_kb": 5702,
 				"code_kb": 311,
-				"external_kb": 456
+				"external_kb": 49608
 			},
 			"md": {
-				"retained_kb": 3226,
+				"retained_kb": 3242,
 				"code_kb": 269,
-				"external_kb": 456
+				"external_kb": 16840
 			},
 			"bash": {
-				"retained_kb": 2639,
+				"retained_kb": 2652,
 				"code_kb": 247,
-				"external_kb": 456
+				"external_kb": 16840
 			},
 			"rust": {
-				"retained_kb": 2409,
+				"retained_kb": 2423,
 				"code_kb": 238,
-				"external_kb": 456
+				"external_kb": 16840
 			}
 		},
 		"fuz_code": {
 			"ts": {
-				"retained_kb": 176,
+				"retained_kb": 173,
 				"code_kb": 79,
-				"external_kb": 0
+				"external_kb": 3
 			},
 			"js": {
-				"retained_kb": 165,
+				"retained_kb": 163,
 				"code_kb": 76,
-				"external_kb": 0
+				"external_kb": 3
 			},
 			"css": {
-				"retained_kb": 61,
-				"code_kb": 29,
-				"external_kb": 0
+				"retained_kb": 75,
+				"code_kb": 36,
+				"external_kb": 3
 			},
 			"html": {
-				"retained_kb": 221,
-				"code_kb": 79,
-				"external_kb": 0
+				"retained_kb": 230,
+				"code_kb": 92,
+				"external_kb": 5
 			},
 			"json": {
-				"retained_kb": 49,
-				"code_kb": 23,
-				"external_kb": 0
+				"retained_kb": 57,
+				"code_kb": 25,
+				"external_kb": 2
 			},
 			"svelte": {
-				"retained_kb": 240,
-				"code_kb": 93,
-				"external_kb": 0
+				"retained_kb": 247,
+				"code_kb": 99,
+				"external_kb": 6
 			},
 			"md": {
-				"retained_kb": 97,
-				"code_kb": 27,
-				"external_kb": 0
+				"retained_kb": 113,
+				"code_kb": 31,
+				"external_kb": 3
 			},
 			"bash": {
-				"retained_kb": 103,
-				"code_kb": 39,
-				"external_kb": 0
+				"retained_kb": 115,
+				"code_kb": 49,
+				"external_kb": 3
 			},
 			"rust": {
-				"retained_kb": 111,
-				"code_kb": 45,
-				"external_kb": 0
+				"retained_kb": 110,
+				"code_kb": 51,
+				"external_kb": 3
 			}
 		}
 	},

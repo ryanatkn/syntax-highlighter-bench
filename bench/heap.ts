@@ -15,9 +15,14 @@
  *   holds much of its memory here. Machine code is the architecture's: the
  *   figure is x64's.
  * - **external**: `process.memoryUsage().external`, the memory V8 is told about
- *   but doesn't lay out itself: array buffers, and a WebAssembly engine's linear
- *   memory, counted at the size it has grown to, which it never gives back. The
- *   OS backs only the pages it has touched, so resident memory can be lower.
+ *   but doesn't lay out itself, such as array buffers, plus a WebAssembly
+ *   engine's linear memory, counted at the size it has grown to, which it never
+ *   gives back. The OS backs only the pages it has touched, so resident memory
+ *   can be lower. Node 24 counts linear memory in `external` and Node 26 counts
+ *   it nowhere, so the process counts it itself: it wraps the `WebAssembly`
+ *   constructors and `instantiate` before the bundle loads, holds each memory
+ *   they make or export by a `WeakRef`, and adds the live ones' sizes when a
+ *   probe shows `external` leaves them out.
  *
  * A bare process for the language, the same module without the import and the
  * call, is read the same way, and each number is reported over it, in
@@ -41,10 +46,13 @@
  * no timed number is measured with a flag.
  *
  * **Determinism.** The figures depend on the library's version, the Node
- * version (V8's object layout), and the platform: they are for the Node version
- * the check workflow pins, on x64, with pointer compression off as official
- * Node builds have it. Two readings agree to well under a kibibyte, and a check
- * still compares them within a tolerance (`heap_readings_agree`).
+ * version (V8's object layout and machine code), and the platform, so a results
+ * file records the Node and architecture its heaps were read on
+ * (`BenchMeta.heap_node`), which the check workflow pins; official Node builds,
+ * with pointer compression off, read them. Two readings agree to well under a
+ * kibibyte, and a check still compares them within a tolerance
+ * (`heap_readings_agree`), and only on a Node of the same minor version and
+ * architecture (`heap_node_matches`).
  *
  * Node-only.
  *
@@ -60,6 +68,7 @@ import { meta } from '@fuzdev/fuz_schema/meta.ts';
 
 import {
 	BenchHeap,
+	type BenchHeapNode,
 	NonnegativeInt,
 	PositiveInt,
 	type BenchResults
@@ -106,6 +115,55 @@ export const HEAP_SETTLED_BELOW_BYTES = 1024;
 /** How many full collections a heap process runs, at most, waiting for the heap to settle. */
 export const HEAP_MAX_COLLECTIONS = 50;
 
+/**
+ * The lines of a heap process that keep track of the WebAssembly linear
+ * memories it makes, before anything is imported: every `Memory` constructed,
+ * and every one an instance exports, by `WeakRef`, so a memory the library lets
+ * go of is collected and not counted. `external_counts_wasm` probes whether
+ * this Node counts linear memory in `process.memoryUsage().external` already,
+ * with a page of memory the wrapping doesn't see.
+ */
+export const WASM_MEMORY_TRACKING: ReadonlyArray<string> = [
+	'const wasm_memories = [];',
+	'const { Memory, Instance, instantiate } = WebAssembly;',
+	'const external_counts_wasm = (() => {',
+	'\tconst before = process.memoryUsage().external;',
+	'\tconst probe = new Memory({ initial: 1 });',
+	'\treturn process.memoryUsage().external - before >= probe.buffer.byteLength;',
+	'})();',
+	'const keep_memory = (memory) => wasm_memories.push(new WeakRef(memory));',
+	'const keep_exported = (instance) => {',
+	'\tfor (const value of Object.values(instance.exports)) {',
+	'\t\tif (value instanceof Memory) keep_memory(value);',
+	'\t}',
+	'};',
+	'WebAssembly.Memory = class extends Memory {',
+	'\tconstructor(descriptor) {',
+	'\t\tsuper(descriptor);',
+	'\t\tkeep_memory(this);',
+	'\t}',
+	'};',
+	'WebAssembly.Instance = class extends Instance {',
+	'\tconstructor(module, imports) {',
+	'\t\tsuper(module, imports);',
+	'\t\tkeep_exported(this);',
+	'\t}',
+	'};',
+	'WebAssembly.instantiate = async (source, imports) => {',
+	'\tconst result = await instantiate(source, imports);',
+	'\tkeep_exported(result instanceof Instance ? result : result.instance);',
+	'\treturn result;',
+	'};',
+	'if (WebAssembly.instantiateStreaming) {',
+	'\tconst instantiate_streaming = WebAssembly.instantiateStreaming;',
+	'\tWebAssembly.instantiateStreaming = async (source, imports) => {',
+	'\t\tconst result = await instantiate_streaming(source, imports);',
+	'\t\tkeep_exported(result.instance);',
+	'\t\treturn result;',
+	'\t};',
+	'}'
+];
+
 /** What a heap process highlights, and the call it makes. */
 export interface HeapHighlight {
 	/** The source to highlight. */
@@ -116,10 +174,14 @@ export interface HeapHighlight {
 
 /**
  * Writes the module a heap process runs. It holds the source to highlight as a
- * literal, imports the bundle and highlights once, drops the HTML, collects
- * until `used_heap_size` settles (`HEAP_SETTLED_BELOW_BYTES`), and prints one `HeapChildOutput`. The bare
- * module of the language is the same without the import and the call, so what
- * the two share, the snippet's text among it, cancels out.
+ * literal, wraps the `WebAssembly` API to keep track of linear memories, imports
+ * the bundle and highlights once, drops the HTML, collects until
+ * `used_heap_size` settles (`HEAP_SETTLED_BELOW_BYTES`), and prints one
+ * `HeapChildOutput`. The bare module of the language is the same without the
+ * import and the call, so what the two share, the snippet's text and the
+ * wrapping among it, cancels out. The import is dynamic so that the wrapping
+ * runs first, and a timer turns over before the collections, so no `WeakRef`
+ * made in the import keeps its memory alive through them.
  *
  * @param entry - the specifier of the bundle, or null for the bare baseline
  * @param highlight - what to highlight; for the bare baseline, only its `src` is used
@@ -128,17 +190,19 @@ export interface HeapHighlight {
 export const to_heap_child_source = (entry: string | null, highlight: HeapHighlight): string =>
 	[
 		'// generated by bench/heap.ts: one heap reading, and nothing of the harness',
-		...(entry === null ? [] : [`import * as exports from ${JSON.stringify(entry)};`]),
 		"const v8 = process.getBuiltinModule('node:v8');",
 		`const src = ${JSON.stringify(highlight.src)};`,
+		...WASM_MEMORY_TRACKING,
 		...(entry === null
-			? ['const html_length = 0;']
+			? ['const exports = {};', 'const html_length = 0;']
 			: [
+					`const exports = await import(${JSON.stringify(entry)});`,
 					`let html = ${highlight.expression};`,
 					"if (typeof html !== 'string' || html.length === 0) throw new Error('produced no HTML');",
 					'const html_length = html.length;',
 					'html = null;'
 				]),
+		'await new Promise((resolve) => setTimeout(resolve, 0));',
 		'let used = -Infinity;',
 		'let collections = 0;',
 		`while (collections < ${HEAP_MAX_COLLECTIONS}) {`,
@@ -155,15 +219,24 @@ export const to_heap_child_source = (entry: string | null, highlight: HeapHighli
 		'\tif (code_spaces.includes(space.space_name)) code_bytes += space.space_used_size;',
 		'\telse heap_bytes += space.space_used_size;',
 		'}',
-		'const external_bytes = process.memoryUsage().external;',
+		'const wasm_live = new Set();',
+		'for (const ref of wasm_memories) {',
+		'\tconst memory = ref.deref();',
+		'\tif (memory) wasm_live.add(memory);',
+		'}',
+		'let wasm_bytes = 0;',
+		'for (const memory of wasm_live) wasm_bytes += memory.buffer.byteLength;',
+		'const external_bytes =',
+		'\tprocess.memoryUsage().external + (external_counts_wasm ? 0 : wasm_bytes);',
 		'process.stdout.write(',
 		'\tJSON.stringify({',
 		'\t\theap_bytes,',
 		'\t\tcode_bytes,',
 		'\t\texternal_bytes,',
+		'\t\twasm_bytes,',
 		'\t\tcollections,',
 		`\t\tsettled: collections < ${HEAP_MAX_COLLECTIONS},`,
-		`\t\texports: ${entry === null ? '0' : 'Object.keys(exports).length'},`,
+		'\t\texports: Object.keys(exports).length,',
 		'\t\thtml_length',
 		"\t}) + '\\n',",
 		// exits once the line is written, whatever handle the library left open
@@ -176,7 +249,12 @@ export const to_heap_child_source = (entry: string | null, highlight: HeapHighli
 export const HeapChildOutput = s.object({
 	heap_bytes: PositiveInt,
 	code_bytes: NonnegativeInt,
-	external_bytes: NonnegativeInt,
+	external_bytes: meta(NonnegativeInt, {
+		description: 'With the live WebAssembly memories, whether or not this Node counts them.'
+	}),
+	wasm_bytes: meta(NonnegativeInt, {
+		description: 'The live WebAssembly memories the process made or was handed.'
+	}),
 	collections: PositiveInt,
 	settled: meta(s.boolean, {
 		description: 'Whether a collection changed the heap by under `HEAP_SETTLED_BELOW_BYTES`.'
@@ -237,6 +315,18 @@ export const to_bench_heap = (
 		code_kb: Math.max(0, Math.round((reading.code_bytes - bare.code_bytes) / 1024)),
 		external_kb: Math.max(0, Math.round((reading.external_bytes - bare.external_bytes) / 1024))
 	} satisfies BenchHeap);
+
+/** The Node and architecture this process reads heaps on. */
+export const to_heap_node = (): BenchHeapNode => ({ version: process.version, arch: process.arch });
+
+/**
+ * Whether heaps read on `recorded` compare with ones read on `current`: the
+ * same architecture, and the same major and minor Node version, which pins V8's.
+ */
+export const heap_node_matches = (recorded: BenchHeapNode, current: BenchHeapNode): boolean => {
+	const minor = (version: string): string => version.split('.').slice(0, 2).join('.');
+	return recorded.arch === current.arch && minor(recorded.version) === minor(current.version);
+};
 
 /** How `measure_heaps` is run. */
 export interface MeasureHeapsOptions {
