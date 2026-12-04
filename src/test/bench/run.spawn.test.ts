@@ -10,13 +10,12 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as s from '@fuzdev/fuz_schema/schema.ts';
 
 import { BenchResults, heap_readings_agree, parse_bench_results } from '#lib/results_schema.ts';
 import {
-	STARTUP_DIR,
 	plan_startup_scenarios,
 	prepare_startup,
 	to_startup_child_path,
@@ -38,6 +37,7 @@ import {
 } from '../../../bench/run.ts';
 import { parse_run_args, type RunOptions } from '../../../bench/run_options.ts';
 import { build_bundle } from '../../../bench/sizes.ts';
+import { mkdtemp_with_modules } from './temp_helpers.ts';
 
 // The tests that start real processes: one small smoke run through real cell
 // processes, a few real cold starts, and the commands' exit codes. Keep them
@@ -277,12 +277,12 @@ describe('run_bench', () => {
 });
 
 describe('cold start', () => {
-	// under the repo, as the real directory is, so the entry's imports resolve
+	// beside a link to the repo's `node_modules`, as the real directory is under it, so the
+	// entry's imports resolve
 	let startup_dir: string;
 
 	beforeAll(() => {
-		mkdirSync(dirname(STARTUP_DIR), { recursive: true });
-		startup_dir = mkdtempSync(join(dirname(STARTUP_DIR), 'startup_spawn_test_'));
+		startup_dir = mkdtemp_with_modules('startup_spawn_test_');
 	});
 
 	afterAll(() => {

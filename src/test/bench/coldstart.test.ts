@@ -1,13 +1,5 @@
 import { afterAll, assert, beforeAll, describe, test } from 'vitest';
-import {
-	existsSync,
-	mkdirSync,
-	mkdtempSync,
-	readFileSync,
-	rmSync,
-	statSync,
-	writeFileSync
-} from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import * as s from '@fuzdev/fuz_schema/schema.ts';
@@ -16,7 +8,6 @@ import { BenchStartup, type BenchRunFilters } from '#lib/results_schema.ts';
 import type { HighlighterAdapter } from '../../../bench/adapter.ts';
 import { MIN_SNIPPET_SPAN_KINDS } from '../../../bench/check_output.ts';
 import {
-	STARTUP_DIR,
 	STARTUP_SET_ID,
 	StartupChildOutput,
 	StartupResult,
@@ -36,6 +27,7 @@ import { TIMED_LANGS } from '../../../bench/langs.ts';
 import { ADAPTERS } from '../../../bench/libraries.ts';
 import { FEATURE_SETS } from '../../../bench/sets.ts';
 import { GZIP_LEVEL, find_missing_langs, to_bundle_file_name } from '../../../bench/sizes.ts';
+import { mkdtemp_with_modules } from './temp_helpers.ts';
 
 const manifest = load_corpus_manifest();
 
@@ -432,14 +424,14 @@ describe('summarize_startup', () => {
 });
 
 describe('prepare_startup', () => {
-	// under the repo, as the real directory is, so an entry's imports would resolve
+	// beside a link to the repo's `node_modules`, as the real directory is under it, so an
+	// entry's imports would resolve
 	let dir: string;
 	let startup_dir: string;
 	let bundles_dir: string;
 
 	beforeAll(() => {
-		mkdirSync(dirname(STARTUP_DIR), { recursive: true });
-		dir = mkdtempSync(join(dirname(STARTUP_DIR), 'startup_prepare_test_'));
+		dir = mkdtemp_with_modules('startup_prepare_test_');
 		startup_dir = join(dir, 'startup');
 		bundles_dir = join(dir, 'bundles');
 	});

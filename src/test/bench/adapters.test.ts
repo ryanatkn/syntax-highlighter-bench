@@ -1,5 +1,6 @@
-import { assert, beforeAll, describe, test } from 'vitest';
-import { globSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { afterAll, assert, beforeAll, describe, test } from 'vitest';
+import { globSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as s from '@fuzdev/fuz_schema/schema.ts';
 
@@ -16,6 +17,7 @@ import {
 	to_bench_coverage,
 	to_bench_libraries
 } from '../../../bench/library_info.ts';
+import { mkdtemp_with_modules } from './temp_helpers.ts';
 
 const claimed_langs = (adapter: HighlighterAdapter): Array<Lang> =>
 	LANGS.filter((lang) => Object.hasOwn(adapter.langs, lang));
@@ -273,14 +275,20 @@ describe.each(ADAPTERS.map((adapter) => ({ id: adapter.id, adapter })))('$id', (
 	});
 
 	describe('bundle_entry', () => {
-		const directory = `node_modules/.cache/syntax-highlighter-bench/bundle_entry/${adapter.id}/`;
+		// beside a link to the repo's `node_modules`, so an entry's bare specifiers resolve
+		let directory: string;
+		beforeAll(() => {
+			directory = mkdtemp_with_modules(`shb_bundle_entry_${adapter.id}_`);
+		});
+		afterAll(() => {
+			rmSync(directory, { recursive: true, force: true });
+		});
 		const to_specifiers = (source: string): Array<string> =>
 			[...source.matchAll(/(?:from |import |import\()'([^']+)'/g)].map((m) => m[1]!);
 
 		/** Writes an entry where its bare specifiers resolve, and imports it. */
 		const import_entry = async (name: string, source: string): Promise<Record<string, unknown>> => {
-			mkdirSync(directory, { recursive: true });
-			const path = `${directory}${name}.mjs`;
+			const path = join(directory, `${name}.mjs`);
 			writeFileSync(path, source);
 			try {
 				return await import(/* @vite-ignore */ pathToFileURL(path).href);
