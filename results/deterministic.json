@@ -12684,9 +12684,9 @@
 		},
 		"fuz_code": {
 			"packages": 7,
-			"files": 402,
-			"bytes": 3163400,
-			"closure": "98afdfea99cdd686dd81210fab3f7a894ab6ec6523edbab4cf24b34a462ceb7e"
+			"files": 406,
+			"bytes": 3242705,
+			"closure": "b58449d665cd690ba23c2cad5268a16541a6826096dbe73ff6c8430390cf52df"
 		}
 	},
 	"heap": {
