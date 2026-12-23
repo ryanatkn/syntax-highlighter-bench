@@ -68,7 +68,7 @@ else to hold against them.
 Visit [the site](https://syntax-highlighter-bench.ryanatkn.com/) for the
 results. To run the bench, the prerequisites:
 
-- **Node >= 24.14.** The check workflow pins Node 24.14, and the committed
+- **Node >= 24.14.** The check workflow pins Node 26.13, and the committed
   deterministic file is generated on it: its gzip and brotli sizes come from
   the zlib and brotli inside Node, and its retained heaps from V8's object
   layout, on x64.
