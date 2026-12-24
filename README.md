@@ -79,15 +79,17 @@ results. To run the bench, the prerequisites:
 
 ```bash
 npm ci                                  # install exactly the locked versions
-gro check                               # typecheck, test, lint, format check
+gro check                               # typecheck, test, format check
 npm run bench:deterministic -- --check  # the committed deterministic file still regenerates
 npm run bench:smoke                     # every library on every cell and cold-start scenario once
 node bench/run.ts --machine <name> --plan  # what a full run would do, measuring nothing
 ```
 
 The smoke run proves the harness and every adapter work on this machine, and
-checks every process against the committed deterministic file. Its numbers mean
-nothing, and its file goes to `results/scratch/`.
+checks every process against the committed deterministic file. On a Node of
+another minor version or architecture than that file's heaps were read on, it
+says so and skips that check. Its numbers mean nothing, and its file goes to
+`results/scratch/`.
 
 ## Network and disk
 
@@ -120,13 +122,16 @@ was measured.
 A timed run is long: hours. `--plan` estimates a full run from its parameters.
 A calibration measures every cell twice, so it takes about twice the cells'
 time. The estimate assumes calls shorter than a batch, so it misses Shiki on
-the long-line stress inputs, where a call can take over a second: those cells
+the large and long-line inputs, where a call can take over a second: those cells
 add time it doesn't show.
 
 1. `npm ci`, from a clean tree at the commit to measure.
 2. `npm run bench:deterministic -- --check`. A full run with no filters is
    refused unless the deterministic file describes it; if the check fails,
-   regenerate with `npm run bench:deterministic`.
+   regenerate with `npm run bench:deterministic`. On a Node of another minor
+   version or architecture than the file's heaps were read on, the check passes
+   without comparing them and the run is still refused: use that Node, or
+   regenerate.
 3. `npm run bench:smoke`, so a disagreement stops a short run and not the long
    one.
 4. Quiet the machine:
@@ -295,8 +300,8 @@ has the adapter rules and what each adapter calls. The steps:
 1. **Propose the devDependency** and wait for approval: this project keeps its
    dependencies tight, and every measured library is one. Install it with
    `npm install --save-dev`, which updates the lockfile on purpose.
-2. **Write `bench/libraries/<id>/adapter.ts`**, exporting a
-   `HighlighterAdapter` (`bench/adapter.ts` documents each member), and
+2. **Write `bench/libraries/<id>/adapter.ts`**, exporting a `HighlighterAdapter`
+   named `<id>_adapter` (`bench/adapter.ts` documents each member), and
    `notes.md` beside it: which entry points it calls, why they are the same
    stage as the other libraries', and what one token is.
 3. **Add it to `ADAPTERS`** in `bench/libraries.ts`.
@@ -310,11 +315,13 @@ has the adapter rules and what each adapter calls. The steps:
 6. **Wasm**: `wasm` names each binary the library loads, as the import that
    inlines it and the binary's own specifier.
 7. **The bundle**: `bundle_entry` writes the module a consumer would, with
-   exactly the given languages, in the library's documented shape;
-   `bundle_html` highlights through that module's exports; and
-   `bundle_html_source` is the same call as an expression, which cold start
-   runs. Add the library's row to the bundle-shape table of the deterministic
-   docs page (`src/routes/docs/deterministic/+page.svelte`).
+   exactly the given languages, in the library's documented shape; `bundle_html`
+   highlights through that module's exports; and `bundle_html_source` is the
+   same call as an expression, which cold start runs. Add the library's row to
+   the bundle-shape table of the deterministic docs page
+   (`src/routes/docs/deterministic/+page.svelte`), and name the library on the
+   adapters page (`src/routes/docs/adapters/+page.svelte`): a test fails when
+   either page lacks it.
 8. **Clear the snippet gate** on every language it claims: `check_output` on
    the language's harness snippet must reach the floor of distinct span kinds.
    The tests run it on every claimed language and every corpus input, so a
@@ -330,7 +337,7 @@ has the adapter rules and what each adapter calls. The steps:
     heaps, and a footprint, and the lockfile change can move another library's
     install closure.
 
-The results file carries the roster, so the site needs no change. A
+The results file carries the roster, so the site's tables need no change. A
 calibration made before the change no longer describes the roster, so a full
 run won't carry its floor: calibrate again. A published run is then shown as a
 snapshot that says the library was added, until a new run replaces it.

@@ -212,7 +212,7 @@ describe('read_bundler', () => {
 	});
 });
 
-// The only tests that run a real build: the smallest library, a language or two.
+// The tests here that run a real build: the smallest library, a language or two.
 describe('build_bundle', () => {
 	const adapter = get_adapter('fuz_code');
 	let dir: string;

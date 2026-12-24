@@ -411,7 +411,8 @@ npm run bench:deterministic -- --check  # regenerate in memory, and fail if the 
 			A timed run, described in <TomeLink slug="method" />, takes its cells' token counts and output
 			sizes from its own processes, by the same check under the same setup. When the deterministic
 			file describes the run (the same library versions and extra packages, install closures,
-			corpus, and feature sets), the run does two more things:
+			corpus, and feature sets, with its retained heaps read on the run's Node minor version and
+			architecture), the run does two more things:
 		</p>
 		<ul>
 			<li>
@@ -432,8 +433,9 @@ npm run bench:deterministic -- --check  # regenerate in memory, and fail if the 
 		<p>
 			So a timed results file holds the deterministic numbers of its cells and the sizes of its
 			libraries, equal to the deterministic file's. When the file doesn't describe the run, a smoke
-			or filtered run says so and carries none of those sizes, and a full run with no filters is
-			refused before it measures anything: regenerating the file is quick, and the run is long.
+			run, a filtered run, or a calibration says so and carries none of those sizes, and a full run
+			with no filters is refused before it measures anything: regenerating the file is quick, and
+			the run is long.
 		</p>
 	</TomeSection>
 	<TomeSection>

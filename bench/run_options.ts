@@ -585,8 +585,8 @@ export const PROCESS_OVERHEAD_MS = 500;
  * processes that can't be known ahead. A call longer than `target_ms` makes a
  * process cost about eleven calls (the output check's two, the warmup's one, and
  * per round a rewarm and a batch of one), so the estimate misses Shiki's cells
- * on the long-line stress inputs, which take seconds a call and dominate a full
- * run's time by tens of minutes.
+ * on the large inputs and the long-line stress inputs, where a call of its wasm
+ * engine can take over a second.
  *
  * @param processes - how many processes the run plans
  * @param params - how each measures

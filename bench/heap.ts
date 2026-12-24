@@ -43,7 +43,7 @@
  * different amount; and `--single-threaded`, because work V8 compiles on other
  * threads lands before the reading or after it, which moved Shiki's figures by
  * kilobytes from one process to the next. The flags are for this reading only:
- * no timed number is measured with a flag.
+ * a timed cell's process has `--expose-gc` alone, and a cold start's has none.
  *
  * **Determinism.** The figures depend on the library's version, the Node
  * version (V8's object layout and machine code), and the platform, so a results

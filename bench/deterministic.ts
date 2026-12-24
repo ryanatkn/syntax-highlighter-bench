@@ -14,23 +14,24 @@
  * The file is committed, and regenerating it on an unchanged tree changes
  * nothing: it goes through `BenchResults` like any results file, with no timed
  * value in it and so no machine, time, Node version, or commit. What its numbers
- * depend on is in it instead: each library's version, the corpus hash, and what
- * the bundles were built with, and the Node and architecture the retained heaps
- * were read on (`heap_node`), which V8's layout and machine code depend on
- * (`bench/heap.ts`). Two inputs aren't recorded: the compressed sizes depend on
- * the zlib and brotli inside Node, and the install footprints on the transitive
- * versions the lockfile installs. The heaps can also differ by a few kibibytes
- * between two readings, so `--check` compares them within a tolerance
- * (`heap_readings_agree`) and every other number exactly, and on a Node of
- * another minor version or architecture it keeps the committed heaps, saying so,
- * and checks the rest: the check workflow runs the Node they were read on.
+ * depend on is in it instead: each library's version, a hash of its install
+ * closure, the corpus hash, what the bundles were built with, and the Node and
+ * architecture the retained heaps were read on (`heap_node`), which V8's layout
+ * and machine code depend on (`bench/heap.ts`). One input isn't recorded: the
+ * compressed sizes depend on the zlib and brotli inside Node. The heaps can also
+ * differ by a few kibibytes between two readings, so `--check` compares them
+ * within a tolerance (`heap_readings_agree`) and every other number exactly, and
+ * on a Node of another minor version or architecture it keeps the committed
+ * heaps, saying so, and checks the rest: the check workflow runs the Node they
+ * were read on.
  *
  * A timed run relates to it in two ways (`carry_deterministic`). The run's
  * cells get their token counts and HTML sizes from their own processes, by the
  * same check under the same setup, and every one is compared with this file as
  * it arrives. And the run copies the bundle sizes, the install footprints, the
  * retained heaps, and the HTML's compressed sizes from this file rather than measuring them again. Both happen only when the file describes the run: the
- * same library versions, corpus, and sets.
+ * same library versions, install closures, corpus, and sets, with its heaps read
+ * on the run's Node minor version and architecture.
  *
  * Node-only.
  *

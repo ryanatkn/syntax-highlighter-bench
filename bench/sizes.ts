@@ -13,7 +13,11 @@
  * library and wrong for what a page ships, so the build leaves minifying off and
  * the chunk is then minified once, whole, by esbuild called directly
  * (`minify_with_esbuild`; esbuild keeps license comments, so Prism's bundles
- * carry its core's). Resolution is a production browser build's, from this repo's
+ * carry its core's). It is not called through Vite, which doesn't ship esbuild
+ * and whose `transformWithEsbuild` is deprecated. A non-library build would
+ * minify in one step, but it wraps
+ * a dynamic import in Vite's preload helper, which is bytes no library ships.
+ * Resolution is a production browser build's, from this repo's
  * `node_modules`. The entry is a virtual module, so no path of this machine
  * reaches the output.
  *
@@ -302,7 +306,11 @@ export const measure_wasm = (adapter: Pick<HighlighterAdapter, 'wasm'>): BenchBy
 		)
 	);
 
-/** What the sizes are built and compressed with. */
+/**
+ * What the sizes are built and compressed with. Vite also exports a
+ * `rollupVersion` and an `esbuildVersion`, which are fixed stand-ins and not the
+ * versions of what bundles and minifies here.
+ */
 export const read_bundler = async (): Promise<BenchBundler> => {
 	const [vite, esbuild] = await Promise.all([import('vite'), import('esbuild')]);
 	return s.parse_or_throw(BenchBundler, {

@@ -122,17 +122,21 @@ Everything below runs on the publishing machine, from the root of the checkout.
    ```
    If it fails, regenerate with `npm run bench:deterministic`, commit the file,
    and start again from step 1: a full run is refused unless the file describes
-   the libraries and corpus it is about to measure. The compressed sizes depend
-   on the zlib and brotli inside Node, so use the Node version the check
-   workflow uses (../.github/workflows/check.yml).
+   the libraries, their dependencies, the corpus, and the feature sets it is
+   about to measure, and its retained heaps were read on the run's Node minor
+   version and architecture. On another Node the check passes without comparing
+   the heaps, and the run is still refused. The compressed sizes depend on the
+   zlib and brotli inside Node too, so use the Node version the check workflow
+   uses (../.github/workflows/check.yml).
 4. **Smoke.**
    ```bash
    npm run bench:smoke
    ```
    It runs every library on every cell and every cold-start scenario once and
-   checks each against the deterministic file, so a disagreement stops this
-   short run and not the long one. Its numbers mean nothing, and its file goes
-   to `scratch/`. `npm run bench:smoke -- --plan` prints an estimate.
+   checks each against the deterministic file, when that file describes the run,
+   so a disagreement stops this short run and not the long one. Its numbers mean
+   nothing, and its file goes to `scratch/`. `npm run bench:smoke -- --plan`
+   prints an estimate.
 5. **Quiet the machine**, as above. Everything from here on is a measurement.
 6. **Calibrate**, unless this machine has a calibration that still describes
    the run: the plan in step 7 says so on its `noise floor` line. A
@@ -166,8 +170,8 @@ Everything below runs on the publishing machine, from the root of the checkout.
    deterministic results file, which carries the install footprints, the
    retained heaps, and the compressed HTML sizes with them. `commit` must have no `-dirty`. `output` is the
    file the run will write. The estimate assumes calls shorter than a batch, so
-   it misses Shiki's cells on the long-line stress inputs, where a call can take
-   over a second: expect the run to take longer than it says.
+   it misses Shiki's cells on the large and long-line inputs, where a call can
+   take over a second: expect the run to take longer than it says.
 8. **The full run.**
    ```bash
    npm run bench -- --machine <name>
@@ -212,14 +216,14 @@ Everything below runs on the publishing machine, from the root of the checkout.
     ```bash
     gro build --no-install
     ```
-    `--no-install` skips the install `gro build` starts with, so the step
-    needs no network. The build parses `latest.json` and fails, saying why, if the run is not
-    publishable: a smoke run, a calibration, a filtered run, a run with a gap,
-    a `-dirty` commit, an anchor that drifted, or no noise floor. It also fails if the run and
-    `deterministic.json` describe the same library versions, install closures,
-    and corpus and their deterministic numbers differ. Retained heaps that
-    differ by more than a reading's jitter, as after a Node upgrade, render the
-    run as a snapshot instead.
+    `--no-install` skips the install `gro build` starts with, so the step needs
+    no network. The build parses `latest.json` and fails, saying why, if the run
+    is not publishable: a smoke run, a calibration, a filtered run, a run with a
+    gap, a `-dirty` commit, an anchor that drifted, or no noise floor. It also
+    fails if the run and `deterministic.json` describe the same library
+    versions, install closures, corpus, and bundler and their deterministic
+    numbers differ. Retained heaps that differ by more than a reading's jitter,
+    as after a Node upgrade, render the run as a snapshot instead.
 13. **Commit** `latest.json`, the dated file, and the calibration file, and
     fill in the machine section above if the machine is new or has changed.
 
@@ -304,8 +308,9 @@ when any of these changes:
 - **the Node version**
 - **the machine**, its frequency settings included
 
-When a library's version or the corpus has moved since the run, the site still
-renders `latest.json`, as the snapshot it is, and says what has moved. For the
+When a library's version or dependencies, the corpus, what built the bundles, or
+the retained heaps have moved since the run, the site still renders
+`latest.json`, as the snapshot it is, and says what has moved. For the
 others, measure again: calibrate if step 6 says to, run, and replace
 `latest.json`.
 

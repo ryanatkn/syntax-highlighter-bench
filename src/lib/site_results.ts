@@ -32,8 +32,9 @@ export interface SiteResults {
 	results: BenchResults;
 	/**
 	 * What has changed since a published run was measured, one phrase for each
-	 * thing: a library now at another version, or the corpus. Empty when the run
-	 * describes the tree as it is, and for any other source.
+	 * thing: a library's version or dependencies, the corpus, what built the
+	 * bundles, or the retained heaps. Empty when the run describes the tree as it
+	 * is, and for any other source.
 	 */
 	moved: Array<string>;
 	/**
@@ -171,15 +172,16 @@ const to_deterministic_numbers = (results: BenchResults): Record<string, unknown
  *   drifted is refused like a smoke run.
  * - Otherwise the deterministic results, as `deterministic`.
  *
- * A published run is checked against the deterministic results. When both
- * describe the same library versions and corpus, their deterministic numbers
- * (sets, coverage, bundle sizes, install footprints, and each cell's token
- * counts and output sizes, raw and compressed) must be equal. When a version or
- * the corpus has moved since the run, the run is rendered as the snapshot it
- * is, and `moved` says what moved. When nothing has and the exact numbers
+ * A published run is checked against the deterministic results. When nothing
+ * `find_moved_since` compares has moved (library versions, install closures,
+ * corpus, bundler and compression levels), their deterministic numbers (sets,
+ * coverage, bundle sizes, install footprints, and each cell's token counts and
+ * output sizes, raw and compressed) must be equal. When any of those has moved
+ * since the run, the run is rendered as the snapshot it is, and `moved` says
+ * what moved. When nothing has and the exact numbers
  * agree, retained heaps beyond a reading's jitter (`bench_heaps_agree`) also
  * make the run a snapshot, as `HEAP_MOVED`: they move with the Node version,
- * which nothing else records.
+ * which `find_moved_since` doesn't compare.
  *
  * @throws Error if a file doesn't parse, if the latest run is not publishable,
  * if it disagrees with the deterministic results it should equal, or if the
@@ -221,7 +223,8 @@ export const resolve_site_results = (files: SiteResultsFiles): SiteResults => {
 			);
 		}
 		// only once every exact number agrees: a reading moves with the Node version, which
-		// nothing else records, so a heap beyond the tolerance makes the run a snapshot
+		// `find_moved_since` doesn't compare, so a heap beyond the tolerance makes the run a
+		// snapshot
 		if (!bench_heaps_agree(latest.heap, deterministic.heap)) moved.push(HEAP_MOVED);
 	}
 	return {

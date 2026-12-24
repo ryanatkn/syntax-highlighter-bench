@@ -6,10 +6,10 @@
  * The file separates two classes of number. **Machine-dependent** numbers come
  * from the timed harness on a named machine: each cell's `values` and the
  * `startup` section (cold start). **Deterministic** numbers regenerate identically anywhere:
- * each cell's `tokens`, `output`, and `compressed`, plus `bundle`, `install`, and
- * `coverage`. A file may
- * hold only the deterministic ones: it then records no machine, time, or commit,
- * since none of them shaped its numbers.
+ * each cell's `tokens`, `output`, and `compressed`, plus `bundle`, `install`,
+ * `coverage`, and, for a Node version and platform, `heap`. A file may hold only
+ * the deterministic ones: it then records no machine, time, or commit, since
+ * none of them shaped its numbers.
  *
  * A library missing from a cell is in one of two states, and the file keeps them
  * apart. **Unsupported** means the library doesn't claim the language — it has
@@ -406,7 +406,8 @@ export type BenchMode = s.Infer<typeof BenchMode>;
 /**
  * Who an input came from: `neutral` is real code no measured library authored,
  * `shiki` is Shiki's upstream benchmark samples, `home` is one library's own
- * samples, and `harness` is a snippet written for this benchmark.
+ * samples, `harness` is a snippet written for this benchmark, and `stress` is
+ * an input that looks for a library's worst cases.
  */
 export const BenchSource = s.one_of(BENCH_SOURCES);
 export type BenchSource = s.Infer<typeof BenchSource>;

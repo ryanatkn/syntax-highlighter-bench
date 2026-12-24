@@ -70,7 +70,9 @@ export interface MatrixRow {
 	compared: boolean;
 	/**
 	 * The noise floor the row's ratios are read against, as `BenchNoiseFloor`
-	 * holds it, or null for a row with none: only a timed throughput row has one.
+	 * holds it, or null for a row with none: a throughput row, or one worked out
+	 * from a throughput mean, has the calibration's, and a compared heap row the
+	 * check's tolerance (`to_heap_floor`).
 	 */
 	floor: number | null;
 	/**
